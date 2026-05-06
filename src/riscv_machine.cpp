@@ -879,6 +879,7 @@ void load_elf_image(RISCVMachine *s, const uint8_t *image, size_t image_len) {
 
     for (int i = 0; i < ehdr->e_phnum; ++i, ++ph)
         if (ph->p_type == PT_LOAD) {
+            if (ph->p_memsz == 0) continue;
             size_t rounded_size = ph->p_memsz;
             rounded_size        = (rounded_size + DEVRAM_PAGE_SIZE - 1) & ~(DEVRAM_PAGE_SIZE - 1);
             if (ph->p_vaddr == BOOT_BASE_ADDR) {
@@ -886,7 +887,8 @@ void load_elf_image(RISCVMachine *s, const uint8_t *image, size_t image_len) {
                     vm_error("dromajo: WARNING multiple bootrams; last wins");
                 }
                 s->bootrom_loaded = true;
-            } else if (ph->p_vaddr != s->ram_base_addr)
+            } else if (ph->p_vaddr <  s->ram_base_addr ||
+                       ph->p_vaddr >= s->ram_base_addr + s->ram_size)
                 /* XXX This is a kludge to taper over the fact that cpu_register_ram will
                    happily allocate mapping covering existing mappings.  Unfortunately we
                    can't fix this without a substantial rewrite as the handling of IO devices
